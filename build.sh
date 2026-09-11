@@ -10,9 +10,11 @@ OPENSSL_SOURCE="${OPENSSL_SOURCE_DIR:-${SCRIPT_DIR}/../openssl}"
 BUILD_DIR="${SCRIPT_DIR}/.build"
 NCPU=$(sysctl -n hw.ncpu)
 
-# Deployment targets
-IOS_MIN_VERSION="18.0"
-VISIONOS_MIN_VERSION="2.0"
+# Match the public curl package deployment targets. Always pass them to the
+# compiler: an SDK default can select a newer CPU (e.g. A12 for iOS 26),
+# emitting atomics that crash on supported A10 iPads.
+IOS_MIN_VERSION="14.0"
+VISIONOS_MIN_VERSION="1.0"
 CATALYST_MIN_VERSION="14.0"
 
 # ── Validation ──────────────────────────────────────────────────────────────
@@ -32,17 +34,17 @@ echo ""
 
 # ── Target definitions ──────────────────────────────────────────────────────
 #
-# Each target: dir_name | openssl_target | sdk | needs_cross_env
+# Each target: dir_name | openssl_target | sdk | needs_cross_env | compiler_target
 # "needs_cross_env" means we set CROSS_COMPILE/CROSS_TOP/CROSS_SDK
 # (required for cross-compile targets, not for xcrun targets)
 
 TARGETS=(
-    "ios-arm64|ios64-xcrun|iphoneos|no"
-    "ios-arm64-simulator|iossimulator-arm64-xcrun|iphonesimulator|no"
-    "visionos-arm64|visionos64-cross-arm64|xros|yes"
-    "visionos-arm64-simulator|visionos-sim-cross-arm64|xrsimulator|yes"
-    "catalyst-arm64|maccatalyst-xcrun-arm64|macosx|no"
-    "catalyst-x86_64|maccatalyst-xcrun-x86_64|macosx|no"
+    "ios-arm64|ios64-xcrun|iphoneos|no|arm64-apple-ios${IOS_MIN_VERSION}"
+    "ios-arm64-simulator|iossimulator-arm64-xcrun|iphonesimulator|no|arm64-apple-ios${IOS_MIN_VERSION}-simulator"
+    "visionos-arm64|visionos64-cross-arm64|xros|yes|arm64-apple-xros${VISIONOS_MIN_VERSION}"
+    "visionos-arm64-simulator|visionos-sim-cross-arm64|xrsimulator|yes|arm64-apple-xros${VISIONOS_MIN_VERSION}-simulator"
+    "catalyst-arm64|maccatalyst-xcrun-arm64|macosx|no|arm64-apple-ios${CATALYST_MIN_VERSION}-macabi"
+    "catalyst-x86_64|maccatalyst-xcrun-x86_64|macosx|no|x86_64-apple-ios${CATALYST_MIN_VERSION}-macabi"
 )
 
 DEVELOPER=$(xcode-select -print-path)
@@ -75,7 +77,7 @@ mkdir -p "${BUILD_DIR}/targets"
 # ── Build each target ──────────────────────────────────────────────────────
 
 for entry in "${TARGETS[@]}"; do
-    IFS='|' read -r dir_name openssl_target sdk needs_cross <<< "$entry"
+    IFS='|' read -r dir_name openssl_target sdk needs_cross compiler_target <<< "$entry"
 
     # Check SDK availability
     if ! xcrun --sdk "$sdk" --show-sdk-path &>/dev/null; then
@@ -91,6 +93,7 @@ for entry in "${TARGETS[@]}"; do
     echo "── Building: ${dir_name} ──"
     echo "   Target: ${openssl_target}"
     echo "   SDK: ${sdk} ${SDK_VER}"
+    echo "   Compiler target: ${compiler_target}"
 
     TARGET_DIR="${BUILD_DIR}/targets/${dir_name}"
     mkdir -p "${TARGET_DIR}"
@@ -111,6 +114,7 @@ for entry in "${TARGETS[@]}"; do
     # Configure (out-of-tree build)
     cd "${TARGET_DIR}"
     echo "   Configuring..."
+    CFLAGS="${CFLAGS:--O3} -target ${compiler_target}" \
     "${OPENSSL_SOURCE}/Configure" "${openssl_target}" \
         --prefix="${TARGET_DIR}/install" \
         --openssldir="${TARGET_DIR}/install/ssl" \

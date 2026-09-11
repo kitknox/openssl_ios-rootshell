@@ -28,6 +28,12 @@ To avoid changing an existing sibling checkout, provide another source path:
 OPENSSL_SOURCE_DIR=/path/to/openssl-3.5.4 ./build.sh
 ```
 
+Deployment targets match the public curl package: iOS 14.0, Mac Catalyst 14.0,
+and visionOS 1.0 (including their simulators). The wrapper passes an explicit
+compiler target for every slice, including assembly compilation. Do not rely on
+the installed SDK default: it can silently select instructions unavailable on
+older supported devices even when the final curl framework advertises an older OS.
+
 Generated XCFrameworks are written under `.build/`. They are build inputs for
 the rootshell curl release and are not committed to this repository.
 
