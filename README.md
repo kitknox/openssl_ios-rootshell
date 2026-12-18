@@ -5,7 +5,7 @@ OpenSSL libraries linked into rootshell's curl framework. It is maintained for
 the [rootshell](https://www.rootshell.com) project and is not an upstream
 OpenSSL distribution.
 
-The current curl release is built from the official `openssl-3.5.4` tag. The
+The updated curl framework builds from the official `openssl-3.5.10` tag. The
 wrapper produces static `libssl` and `libcrypto` XCFrameworks for:
 
 - iOS devices and arm64 simulators
@@ -18,14 +18,14 @@ Check out the official [openssl/openssl](https://github.com/openssl/openssl)
 source beside this repository at the required tag, then run:
 
 ```bash
-git -C ../openssl checkout openssl-3.5.4
+git -C ../openssl checkout openssl-3.5.10
 ./build.sh
 ```
 
 To avoid changing an existing sibling checkout, provide another source path:
 
 ```bash
-OPENSSL_SOURCE_DIR=/path/to/openssl-3.5.4 ./build.sh
+OPENSSL_SOURCE_DIR=/path/to/openssl-3.5.10 ./build.sh
 ```
 
 Deployment targets match the public curl package: iOS 14.0, Mac Catalyst 14.0,

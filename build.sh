@@ -25,7 +25,12 @@ if [ ! -f "${OPENSSL_SOURCE}/Configure" ]; then
     exit 1
 fi
 
-OPENSSL_VERSION=$(grep -m1 'OPENSSL_VERSION_STR' "${OPENSSL_SOURCE}/VERSION.dat" 2>/dev/null | cut -d= -f2 || echo "unknown")
+OPENSSL_VERSION=$(awk -F= '
+    /^MAJOR=/ {major=$2}
+    /^MINOR=/ {minor=$2}
+    /^PATCH=/ {patch=$2}
+    END {print major "." minor "." patch}
+' "${OPENSSL_SOURCE}/VERSION.dat")
 echo "OpenSSL source: ${OPENSSL_SOURCE}"
 echo "OpenSSL version: ${OPENSSL_VERSION}"
 echo "Build directory: ${BUILD_DIR}"
